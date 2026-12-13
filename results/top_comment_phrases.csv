@@ -1,0 +1,13 @@
+,weight,direction
+asked check,0.3944906191031106,unreachable
+check later,0.3944906191031106,unreachable
+sounded uninterested,0.32443036786733315,unreachable
+student sounded,0.32443036786733315,unreachable
+student reluctant,0.29265340873623397,unreachable
+short student,0.29265340873623397,unreachable
+positive,-0.7076552819920932,reachable
+wants month,-0.3693407887754372,reachable
+asked questions,-0.2946548575412426,reachable
+student eager,-0.2946548575412426,reachable
+eager talk,-0.2946548575412426,reachable
+tutoring contact,-0.2858477683892545,reachable

@@ -1,156 +1,164 @@
-"""Generate a fully SYNTHETIC student-outreach dataset.
+"""Generate 100% synthetic data that mimics a student-outreach program (no real students).
 
-No real student information is used anywhere. The generator mimics the *shape*
-of an outreach team's semester lists (about 1,900 students per list, 9 semesters,
-free-text agent comments, a few messy values) so the modeling pipeline can be
-built, tested and shared publicly.
+Three semesters (Winter, Spring, Fall 2026), about 2,000 referred students each.
+Tables written to data/:
+  synthetic_students.csv  one row per student per semester (profile, tier, contact summary, outcome)
+  synthetic_weekly.csv    one row per enrolled student per week (GPA to date, Canvas logins, credits)
+  synthetic_calls.csv     one row per outreach attempt (week, weekday, hour, reached)
 
-Every number reported in this repository is computed on this synthetic data and
-reflects the rules coded below, not real student behavior.
+Planted on purpose (so the analysis has something to find, and so it can be checked honestly):
+  * hidden "ability" and "engagement" traits drive GPA, Canvas activity and how easy a student is to reach
+  * engaged students are also reached earlier (a confounder: early contact and good results overlap)
+  * early contact adds a modest bump to final GPA, larger for students who would otherwise struggle
+  * evenings are slightly better call times
+  * about 30% of enrolled students end below a 2.0 GPA
+The messy labels (major spelling, year, first-gen codes, duplicate rows) are there to give the cleaning step real work.
 """
-import hashlib
+import os
 import numpy as np
 import pandas as pd
 
 SEED = 42
-N_POOL = 7000
-SEMESTERS = ["Winter 2024", "Spring 2024", "Fall 2024",
-             "Winter 2025", "Spring 2025", "Fall 2025",
-             "Winter 2026", "Spring 2026", "Fall 2026"]
-LIST_SIZE = (1800, 2050)
-TARGET_RATE = 0.20          # share of students unreachable per semester
-MAJORS = ["Business", "STEM", "Education", "Health", "Arts & Humanities", "Agriculture", "Undeclared"]
-YEARS = ["Freshman", "Sophomore", "Junior", "Senior"]
+SEMESTERS = ["Winter 2026", "Spring 2026", "Fall 2026"]
+N_POOL, N_PER_SEM, TARGET_FAIL = 4300, 2000, 0.30
+rng = np.random.default_rng(SEED)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
-UNREACH = ["No answer after several calls", "Left voicemail, no reply", "Asked not to be contacted again",
-           "Number disconnected or wrong", "Did not respond to email or text", "Hung up after introduction",
-           "Said they are too busy to talk", "Declined the outreach"]
-REACHED = ["Spoke with student, doing well", "Student was friendly and shared plans for next semester",
-           "Reached on the second call", "Student asked about registration help",
-           "Talked about class schedule and work hours", "Student thanked us for calling",
-           "Needs follow up on tutoring options", "Student is considering a major change"]
-RELUCTANT = ["Said please email instead of calling", "Short call, student seemed reluctant",
-             "Prefers not to talk by phone", "Asked us to check back much later", "Student sounded uninterested"]
-ENGAGED = ["Student eager to talk and asked many questions", "Wants us to call again next month",
-           "Asked for tutoring contact info", "Very positive call"]
-NEUTRAL = ["Follow up next week", "Called during class time", "Sent email", "Checked with advisor",
-           "Updated list", "Waiting for reply"]
+sigmoid = lambda x: 1 / (1 + np.exp(-x))
 
+# ------------------------------------------------------------------ student pool (fixed traits)
+ability = rng.normal(0, 1, N_POOL)
+engage = 0.4 * ability + np.sqrt(1 - 0.16) * rng.normal(0, 1, N_POOL)
+reach_ease = 0.7 * engage + 0.3 * rng.normal(0, 1, N_POOL)          # higher = easier to reach
+first_gen = rng.random(N_POOL) < 0.32
+ability = ability - 0.12 * first_gen                                   # small real-world-like gap
+group = rng.choice(list("ABCD"), N_POOL, p=[0.55, 0.20, 0.15, 0.10])  # anonymized, audit-only
+majors = ["Business", "STEM", "Education", "Health", "Arts & Humanities", "Agriculture", "Undeclared"]
+major = rng.choice(majors, N_POOL, p=[0.22, 0.24, 0.14, 0.14, 0.10, 0.08, 0.08])
+major_eff = {"STEM": -0.10, "Health": -0.04, "Undeclared": -0.08}
+year0 = rng.choice(4, N_POOL, p=[0.34, 0.27, 0.22, 0.17])
+has_hist_base = rng.random(N_POOL) < 0.75
 
-def _sigmoid(x):
-    return 1 / (1 + np.exp(-x))
+rows = []
+for s_idx, sem in enumerate(SEMESTERS):
+    ids = rng.choice(N_POOL, N_PER_SEM, replace=False)
+    rows.append(pd.DataFrame({"pool": ids, "sem_idx": s_idx, "semester": sem}))
+S = pd.concat(rows, ignore_index=True)
+n = len(S)
+p = S["pool"].values
+a, e, r = ability[p], engage[p], reach_ease[p]
+S["student_id"] = ["S" + str(10000 + i) for i in p]
+S["year_num"] = np.clip(year0[p] + (S.sem_idx.values >= 2) * (rng.random(n) < 0.3), 0, 3)
+S["credits_start"] = np.clip(np.round(rng.normal(13.2, 2.4, n)), 6, 19).astype(int)
 
+# ------------------------------------------------------------------ pre-semester history ("tiers")
+has_hist = has_hist_base[p]
+S["prior_gpa"] = np.where(has_hist, np.clip(2.9 + 0.38 * a + 0.08 * e + rng.normal(0, 0.60, n), 0.6, 4.0), np.nan).round(2)
+S["prior_referrals"] = np.where(has_hist, 1 + rng.poisson(1.0, n), 0)
+S["prior_unreached_count"] = np.where(has_hist, rng.poisson(np.clip(0.9 * np.exp(-0.7 * r), 0, 6)), 0)
+S["prior_unreached_count"] = np.minimum(S["prior_unreached_count"], S["prior_referrals"])
+S["prior_attempts_avg"] = np.where(has_hist, np.clip(3.0 - 1.1 * r + rng.normal(0, 0.8, n), 1, 7), 0).round(1)
+tier = np.select([~has_hist, S["prior_unreached_count"] == 0, S["prior_unreached_count"] == 1],
+                 ["Tier 0: new", "Tier 1: easy to reach", "Tier 2: sometimes hard"], "Tier 3: hard to reach")
+S["tier"] = tier
 
-def _simulate(b0, rng, students):
-    """Run the semester loop once for a given intercept. Returns a DataFrame."""
-    n = len(students)
-    listed_prev = np.zeros(n, dtype=bool)
-    last_unreach = np.zeros(n)
-    rows = []
-    for t, sem in enumerate(SEMESTERS):
-        w = 1 + 2.5 * listed_prev + 1.5 * (students["gpa_base"].values < 2.6)
-        k = int(rng.integers(*LIST_SIZE))
-        idx = rng.choice(n, size=k, replace=False, p=w / w.sum())
-        gpa = np.clip(students["gpa_base"].values[idx] + rng.normal(0, 0.2, k), 1.0, 4.0)
-        year = np.minimum(3, students["start_year"].values[idx] + t // 3)
-        major = students["major"].values[idx]
-        logit = (b0
-                 + 0.9 * (2.9 - gpa)
-                 - 0.85 * students["resp"].values[idx]
-                 + 0.30 * (major == "Undeclared") - 0.20 * (major == "Health")
-                 + 0.25 * (year == 0)
-                 + 0.50 * last_unreach[idx])
-        unreach = rng.random(k) < _sigmoid(logit)
-        attempts = 1 + rng.poisson(1.2 + 1.5 * unreach)
-        for j, i in enumerate(idx):
-            rows.append((students["student_id"].values[i], t, sem, gpa[j], major[j], YEARS[year[j]],
-                         students["first_gen"].values[i], students["group"].values[i],
-                         int(attempts[j]), int(unreach[j]), float(students["resp"].values[i])))
-        listed_prev = np.zeros(n, dtype=bool)
-        listed_prev[idx] = True
-        last_unreach[idx] = unreach.astype(float)
-    cols = ["student_id", "sem_idx", "semester", "gpa", "major", "year_in_school", "first_gen",
-            "demographic_group", "attempts", "unreachable", "resp"]
-    return pd.DataFrame(rows, columns=cols)
+# ------------------------------------------------------------------ enrollment
+S["enrolled"] = (rng.random(n) > np.clip(0.085 - 0.03 * e, 0.02, 0.2)).astype(int)
 
+# ------------------------------------------------------------------ outreach process (current practice: roughly random order)
+start_w = rng.choice(np.arange(1, 11), n, p=[.17, .15, .13, .11, .09, .08, .07, .07, .07, .06])
+ATT_MAX, FAIL_AFTER = 6, 6
+call_rows, first_w, channel, attempts = [], np.zeros(n, int), np.array(["none"] * n, dtype=object), np.zeros(n, int)
+HOUR_EFF = {h: (0.55 if h >= 17 else (-0.30 if h <= 11 else 0.0)) for h in range(9, 21)}
+DAY_EFF = {0: 0.0, 1: 0.2, 2: 0.2, 3: 0.2, 4: 0.0, 5: -0.3}
+for i in range(n):
+    w, k, done = start_w[i], 0, False
+    while w <= 13 and k < ATT_MAX and not done:
+        hr, wd = int(rng.integers(9, 21)), int(rng.integers(0, 6))
+        pr = sigmoid(-0.55 + 1.05 * r[i] + HOUR_EFF[hr] + DAY_EFF[wd])
+        ok = rng.random() < pr
+        call_rows.append((S.student_id[i], S.semester[i], w, wd, hr, "call", int(ok)))
+        k += 1
+        if ok:
+            first_w[i], channel[i], done = w, "call", True
+        w += 1
+    if not done and w <= 13:                                        # failed contact -> home visit
+        ok = rng.random() < (0.45 + 0.1 * np.clip(r[i], -1, 1))
+        call_rows.append((S.student_id[i], S.semester[i], w, 2, 14, "visit", int(ok)))
+        k += 1
+        if ok:
+            first_w[i], channel[i], done = w, "visit", True
+    attempts[i] = k
+S["attempts"], S["first_contact_week"], S["contact_channel"] = attempts, np.where(first_w > 0, first_w, np.nan), channel
+S["contact_group"] = np.select([first_w == 0, first_w <= 6], ["never", "early"], "late")
+early = (first_w > 0) & (first_w <= 6)
 
-def _comment(unreach, resp, rng):
-    """Agent note. Mostly reflects the outcome, plus hints about the student's attitude (hidden trait)."""
-    u = rng.random()
-    if unreach:
-        pool = UNREACH if u < 0.70 else NEUTRAL if u < 0.90 else REACHED
-        if resp < -0.4 and rng.random() < 0.20:
-            pool = RELUCTANT
-    else:
-        pool = REACHED if u < 0.65 else NEUTRAL if u < 0.90 else UNREACH
-        if resp < -0.4 and rng.random() < 0.35:
-            pool = RELUCTANT
-        elif resp > 0.4 and rng.random() < 0.35:
-            pool = ENGAGED
-    return pool[rng.integers(len(pool))]
-
-
-def _make_messy(df, rng):
-    """Add the kind of mess real exports have, so the cleaning step has work to do."""
-    df = df.copy()
-    n = len(df)
-    df["gpa"] = df["gpa"].round(2)
-    df.loc[rng.random(n) < 0.04, "gpa"] = np.nan
-    major_var = {"Business": ["business", " Business ", "Bus.", "BUSINESS"],
-                 "STEM": ["Stem", "STEM ", "stem"],
-                 "Education": ["education", "Educ."],
-                 "Health": ["health ", "HEALTH"],
-                 "Arts & Humanities": ["Arts and Humanities", "arts & humanities"],
-                 "Agriculture": ["agriculture", "Ag"],
-                 "Undeclared": ["undeclared", "Undecided"]}
-    for m, variants in major_var.items():
-        mask = (df["major"] == m) & (rng.random(n) < 0.12)
-        df.loc[mask, "major"] = rng.choice(variants, mask.sum())
-    year_var = {"Freshman": ["Fr", "freshman", "FR"], "Sophomore": ["Soph", "sophomore"],
-                "Junior": ["Jr", "junior"], "Senior": ["Sr", "senior"]}
-    for y, variants in year_var.items():
-        mask = (df["year_in_school"] == y) & (rng.random(n) < 0.10)
-        df.loc[mask, "year_in_school"] = rng.choice(variants, mask.sum())
-    fg = df["first_gen"].map({1: "Yes", 0: "No"}).astype(object)
-    mask = rng.random(n) < 0.15
-    fg[mask] = fg[mask].map({"Yes": "Y", "No": "N"})
-    fg[rng.random(n) < 0.02] = np.nan
-    df["first_gen"] = fg
-    dup = df.sample(frac=0.01, random_state=1)
-    return pd.concat([df, dup], ignore_index=True).sample(frac=1, random_state=2).reset_index(drop=True)
+# ------------------------------------------------------------------ final GPA (week 13) with calibrated intercept
+noise = rng.normal(0, 0.50, n)
+shock = rng.normal(0, 0.65, n)          # things that happen mid-semester; invisible in the first weeks
+major_term = np.array([major_eff.get(m, 0.0) for m in major[p]])
+base_rest = (0.42 * a + 0.18 * e - 0.06 * (S.credits_start.values - 13) - 0.18 * (S.credits_start.values >= 16)
+             + major_term + noise + shock)
 
 
-def generate(seed=SEED):
-    rng = np.random.default_rng(seed)
-    ids = [hashlib.sha1(f"synthetic-{seed}-{i}".encode()).hexdigest()[:8] for i in range(N_POOL)]
-    first_gen = (rng.random(N_POOL) < 0.32).astype(int)
-    students = pd.DataFrame({
-        "student_id": ids,
-        "first_gen": first_gen,
-        "group": rng.choice(list("ABCD"), N_POOL, p=[0.55, 0.20, 0.15, 0.10]),
-        "gpa_base": np.clip(rng.normal(2.95, 0.5, N_POOL) - 0.12 * first_gen, 1.0, 4.0),
-        "major": rng.choice(MAJORS, N_POOL, p=[0.20, 0.18, 0.14, 0.14, 0.12, 0.08, 0.14]),
-        "start_year": rng.integers(0, 4, N_POOL),
-        "resp": rng.normal(0, 1, N_POOL),          # hidden "how responsive is this student" trait
-    })
-    # calibrate the intercept so ~TARGET_RATE of listed students end up unreachable
-    lo, hi = -4.0, 1.0
-    for _ in range(14):
-        mid = (lo + hi) / 2
-        rate = _simulate(mid, np.random.default_rng(seed + 1), students)["unreachable"].mean()
-        lo, hi = (mid, hi) if rate < TARGET_RATE else (lo, mid)
-    df = _simulate((lo + hi) / 2, np.random.default_rng(seed + 2), students)
-    df["comment"] = [_comment(u, r, rng) for u, r in zip(df["unreachable"], df["resp"])]
-    df = df.drop(columns="resp")
-    df["refused_or_unreached"] = df["unreachable"].map({1: "Yes", 0: "No"})
-    df = df.drop(columns="unreachable")
-    return _make_messy(df, rng)
+def final_gpa(c):
+    raw = c + base_rest
+    bump = early * np.where(raw < 2.5, 0.25, 0.10)                   # early contact helps most if at risk
+    return np.clip(raw + bump, 0.0, 4.0)
 
 
-if __name__ == "__main__":
-    import sys
-    out = sys.argv[1] if len(sys.argv) > 1 else "data/synthetic_outreach_raw.csv"
-    d = generate()
-    d.to_csv(out, index=False)
-    print(f"wrote {out}: {len(d):,} rows, {d.student_id.nunique():,} students, "
-          f"{(d.refused_or_unreached=='Yes').mean():.1%} unreachable")
+enr = S.enrolled.values == 1
+lo, hi = 1.0, 4.5
+for _ in range(60):
+    mid = (lo + hi) / 2
+    share = (final_gpa(mid)[enr] < 2.0).mean()
+    lo, hi = (mid, hi) if share > TARGET_FAIL else (lo, mid)
+final = final_gpa((lo + hi) / 2)
+S["final_gpa_w13"] = np.where(enr, final.round(2), np.nan)
+S["below_2"] = np.where(enr, (final < 2.0).astype(int), np.nan)
+
+# ------------------------------------------------------------------ weekly table
+fail = final < 2.0
+drop_wk = np.where(enr & (rng.random(n) < np.where(fail, 0.16, 0.04)), rng.integers(3, 10, n), 0)
+start_prior = np.where(has_hist, S.prior_gpa.fillna(3.0), 3.0 + 0.2 * a + rng.normal(0, 0.4, n))
+weekly = []
+for w in range(1, 14):
+    mix = np.exp(-(w - 1) / 3.5)
+    visible = final - shock * (1 - min(1.0, (w - 1) / 11))          # the shock shows up gradually
+    gpa_w = visible + (start_prior - visible) * mix + rng.normal(0, 0.85 / np.sqrt(w), n)
+    lam = np.exp(1.75 + 0.40 * e + 0.12 * (final - shock - 2.8) - 0.03 * w - 0.025 * w * fail)
+    canvas = rng.poisson(lam).astype(float)
+    canvas[rng.random(n) < 0.02] = np.nan
+    cred = S.credits_start.values - 3 * ((drop_wk > 0) & (w >= drop_wk))
+    df_w = pd.DataFrame({"student_id": S.student_id, "semester": S.semester, "week": w,
+                         "gpa_to_date": np.where(w >= 2, np.clip(gpa_w, 0, 4).round(2), np.nan),
+                         "canvas_logins": canvas, "credits": cred})
+    weekly.append(df_w[enr])
+W = pd.concat(weekly, ignore_index=True)
+
+# ------------------------------------------------------------------ add realistic mess to the student table, then save
+yr_lab = {0: ["Freshman", "freshman", "Fr", "FR"], 1: ["Sophomore", "sophomore", "Soph"],
+          2: ["Junior", "junior", "Jr"], 3: ["Senior", "senior", "Sr"]}
+maj_alt = {"Business": ["Business", "business", " Business ", "Bus."], "STEM": ["STEM", "Stem", "stem"],
+           "Education": ["Education", "Educ.", "education"], "Health": ["Health", "health"],
+           "Arts & Humanities": ["Arts & Humanities", "Arts and Humanities"], "Agriculture": ["Agriculture", "Ag"],
+           "Undeclared": ["Undeclared", "undecided"]}
+S["major"] = [rng.choice(maj_alt[m]) for m in major[p]]
+S["year_in_school"] = [rng.choice(yr_lab[y]) for y in S.year_num]
+fg = np.where(first_gen[p], "Y", "N")
+S["first_gen"] = [rng.choice([v, v, v, "Yes" if v == "Y" else "No", "" if rng.random() < 0.05 else v]) for v in fg]
+S["demographic_group"] = group[p]
+cols = ["student_id", "semester", "sem_idx", "major", "year_in_school", "first_gen", "demographic_group",
+        "credits_start", "prior_gpa", "prior_referrals", "prior_unreached_count", "prior_attempts_avg", "tier",
+        "enrolled", "attempts", "first_contact_week", "contact_channel", "contact_group", "final_gpa_w13", "below_2"]
+out = S[cols]
+dups = out.sample(frac=0.01, random_state=1)
+out = pd.concat([out, dups], ignore_index=True).sample(frac=1, random_state=2).reset_index(drop=True)
+os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
+out.to_csv(os.path.join(ROOT, "data", "synthetic_students.csv"), index=False)
+W.to_csv(os.path.join(ROOT, "data", "synthetic_weekly.csv"), index=False)
+pd.DataFrame(call_rows, columns=["student_id", "semester", "week", "weekday", "hour", "channel", "reached"]) \
+    .to_csv(os.path.join(ROOT, "data", "synthetic_calls.csv"), index=False)
+print(f"students {len(out):,} rows | weekly {len(W):,} | calls {len(call_rows):,}")
+print("enrolled share %.3f | fail share (enrolled) %.3f" % (enr.mean(), fail[enr].mean()))
+print(pd.Series(S.contact_group).value_counts(normalize=True).round(3).to_dict())

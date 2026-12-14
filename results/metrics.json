@@ -1,326 +1,519 @@
 {
-  "data": {
-    "raw_rows": 17042,
-    "clean_rows": 16873,
-    "students": 5873,
-    "semesters": 9,
-    "unreachable_rate": 0.19557873525751202,
-    "train_rows": 11133,
-    "val_rows": 1812,
-    "test_rows": 3928,
-    "train_rate": 0.19231114704033056,
-    "val_rate": 0.20750551876379691,
-    "test_rate": 0.19933808553971485
+ "cleaning": {
+  "raw_rows": 6060,
+  "raw_major_labels": 18,
+  "raw_year_labels": 13,
+  "raw_first_gen_labels": 5,
+  "missing_prior_gpa": 1455,
+  "duplicates_removed": 60,
+  "clean_major_labels": 7,
+  "clean_year_labels": 4,
+  "not_enrolled_removed": 535,
+  "enrolled_rows": 5465
+ },
+ "data": {
+  "rows": 5465,
+  "students": 3489,
+  "fail_rate": 0.3000914913083257,
+  "fail_rate_by_semester": {
+   "Fall 2026": 0.32,
+   "Spring 2026": 0.288,
+   "Winter 2026": 0.292
   },
-  "cleaning": {
-    "raw_rows": 17042,
-    "raw_major_labels": 24,
-    "raw_year_labels": 13,
-    "raw_first_gen_labels": 5,
-    "missing_gpa": 695,
-    "missing_first_gen": 314,
-    "duplicates_removed": 169,
-    "clean_major_labels": 7,
-    "clean_year_labels": 4,
-    "clean_rows": 16873
-  },
-  "best_model": "Gradient boosting + past comments",
-  "best_params": {
-    "depth": 3,
-    "lr": 0.1
-  },
-  "models": [
-    {
-      "model": "No-skill baseline (flag everyone)",
-      "ap": 0.19933808553971485,
-      "auc": 0.5,
-      "recall_at_top20": 0.20051085568326948,
-      "val_ap": 0.20750551876379691,
-      "threshold": 0.0,
-      "tp": 783,
-      "fp": 3145,
-      "fn": 0,
-      "tn": 0,
-      "precision": 0.19933808553971485,
-      "recall": 1.0,
-      "f1": 0.3324135003184037,
-      "flagged_share": 1.0,
-      "ci": {
-        "ap": [
-          0.18685081466395112,
-          0.21181262729124237
-        ],
-        "auc": [
-          0.5,
-          0.5
-        ],
-        "f1": [
-          0.31486816449047705,
-          0.3495798319327731
-        ]
-      }
-    },
-    {
-      "model": "Rule: unreachable last time",
-      "ap": 0.2667534478049479,
-      "auc": 0.6074005039522281,
-      "recall_at_top20": 0.36398467432950193,
-      "val_ap": 0.2757420332599214,
-      "threshold": 1.0,
-      "tp": 274,
-      "fp": 425,
-      "fn": 509,
-      "tn": 2720,
-      "precision": 0.39198855507868385,
-      "recall": 0.3499361430395913,
-      "f1": 0.3697705802968961,
-      "flagged_share": 0.1779531568228106,
-      "ci": {
-        "ap": [
-          0.24327879910571618,
-          0.2890542742250179
-        ],
-        "auc": [
-          0.5886977559704154,
-          0.6253943140845845
-        ],
-        "f1": [
-          0.3347102686703097,
-          0.40041944074567243
-        ]
-      }
-    },
-    {
-      "model": "Logistic regression (history + profile)",
-      "ap": 0.3683366348532481,
-      "auc": 0.6813131590007857,
-      "recall_at_top20": 0.3959131545338442,
-      "val_ap": 0.3821004584350209,
-      "threshold": 0.1835239547934503,
-      "tp": 463,
-      "fp": 986,
-      "fn": 320,
-      "tn": 2159,
-      "precision": 0.3195307108350587,
-      "recall": 0.5913154533844189,
-      "f1": 0.41487455197132617,
-      "flagged_share": 0.3688900203665988,
-      "brier": 0.14737102448194317,
-      "ci": {
-        "ap": [
-          0.33625800869572336,
-          0.4025647829847901
-        ],
-        "auc": [
-          0.6602531292941273,
-          0.7023017538103031
-        ],
-        "f1": [
-          0.38971616840559586,
-          0.4405930891173178
-        ]
-      }
-    },
-    {
-      "model": "Logistic regression + past comments",
-      "ap": 0.3880149515753749,
-      "auc": 0.7084626208358461,
-      "recall_at_top20": 0.3946360153256705,
-      "val_ap": 0.403190763633978,
-      "threshold": 0.19404757457415217,
-      "tp": 453,
-      "fp": 896,
-      "fn": 330,
-      "tn": 2249,
-      "precision": 0.33580429948109713,
-      "recall": 0.578544061302682,
-      "f1": 0.42495309568480305,
-      "flagged_share": 0.3434317718940937,
-      "brier": 0.1446838920698657,
-      "ci": {
-        "ap": [
-          0.3550064062587544,
-          0.42327435953123954
-        ],
-        "auc": [
-          0.6884552556115158,
-          0.728934564522328
-        ],
-        "f1": [
-          0.39753560440774943,
-          0.4504499401504788
-        ]
-      }
-    },
-    {
-      "model": "Gradient boosting + past comments",
-      "ap": 0.3727432203819241,
-      "auc": 0.6988442803858625,
-      "recall_at_top20": 0.388250319284802,
-      "val_ap": 0.40398749272702694,
-      "threshold": 0.19805999297690824,
-      "tp": 464,
-      "fp": 972,
-      "fn": 319,
-      "tn": 2173,
-      "precision": 0.3231197771587744,
-      "recall": 0.5925925925925926,
-      "f1": 0.4182063992789545,
-      "flagged_share": 0.3655804480651731,
-      "brier": 0.1460667244644157,
-      "ci": {
-        "ap": [
-          0.33707073819488237,
-          0.40934564593549116
-        ],
-        "auc": [
-          0.678261074027835,
-          0.7203729449952162
-        ],
-        "f1": [
-          0.39104412265481847,
-          0.4450792694979062
-        ]
-      }
-    },
-    {
-      "model": "Gradient boosting (history + profile)",
-      "ap": 0.3625580368110517,
-      "auc": 0.6776618403393252,
-      "recall_at_top20": 0.3933588761174968,
-      "val_ap": 0.37120022297759686,
-      "threshold": 0.21248258727806665,
-      "tp": 377,
-      "fp": 712,
-      "fn": 406,
-      "tn": 2433,
-      "precision": 0.34618916437098257,
-      "recall": 0.48148148148148145,
-      "f1": 0.40277777777777773,
-      "flagged_share": 0.27724032586558045,
-      "brier": 0.1479135582651237,
-      "ci": {
-        "ap": [
-          0.33027537489438524,
-          0.3984074336590856
-        ],
-        "auc": [
-          0.6575475433654498,
-          0.6989936021846695
-        ],
-        "f1": [
-          0.3703219754423137,
-          0.4303071709480378
-        ]
-      }
-    }
+  "n_train": 1831,
+  "n_val": 1828,
+  "n_test": 1806,
+  "test_fail_rate": 0.32004429678848284
+ },
+ "part_a": {
+  "groups": [
+   {
+    "contact_group": "early",
+    "n": 3052,
+    "fail_rate": 0.2395,
+    "mean_gpa": 2.5981,
+    "sd_gpa": 0.865
+   },
+   {
+    "contact_group": "late",
+    "n": 2045,
+    "fail_rate": 0.3565,
+    "mean_gpa": 2.3481,
+    "sd_gpa": 0.9427
+   },
+   {
+    "contact_group": "never",
+    "n": 368,
+    "fail_rate": 0.4891,
+    "mean_gpa": 1.9915,
+    "sd_gpa": 0.9541
+   }
   ],
-  "cold_start": {
-    "all test rows": {
-      "n": 3928,
-      "ap": 0.3727432203819241,
-      "base_rate": 0.19933808553971485
-    },
-    "students with history": {
-      "n": 3405,
-      "ap": 0.385234222742925,
-      "base_rate": 0.20499265785609397
-    },
-    "new students (no history)": {
-      "n": 523,
-      "ap": 0.2536689090188394,
-      "base_rate": 0.16252390057361377
-    }
+  "chi2": {
+   "chi2": 146.89012096957725,
+   "dof": 2,
+   "p": 1.268281064333047e-32,
+   "cramers_v": 0.16394614571638025
   },
-  "ablation": [
-    {
-      "name": "History + profile only",
-      "ap": 0.3683366348532481,
-      "kind": "usable"
-    },
-    {
-      "name": "+ past comments",
-      "ap": 0.3880149515753749,
-      "kind": "usable"
-    },
-    {
-      "name": "+ first-gen and group",
-      "ap": 0.3869275426961641,
-      "kind": "usable"
-    },
-    {
-      "name": "LEAKY: current comment (not allowed)",
-      "ap": 0.6879515920692808,
-      "kind": "leak"
-    }
-  ],
-  "fairness_gaps": {
-    "first_gen_clean": {
-      "recall_gap": 0.06478816340958438,
-      "false_positive_gap": 0.008399449910081458,
-      "flagged_rate_gap": 0.027654686585384725,
-      "recall_gap_signed_yes_minus_no": 0.06478816340958438,
-      "recall_gap_ci95": [
-        -0.008675836458285313,
-        0.1357271636675914
-      ]
-    },
-    "demographic_group": {
-      "recall_gap": 0.04288334038651431,
-      "false_positive_gap": 0.06943139097744361,
-      "flagged_rate_gap": 0.0525169783721659
-    }
+  "anova": {
+   "F": 101.32009460899573,
+   "p": 6.220855131697203e-44
   },
-  "importance": [
+  "ttest_early_vs_late": {
+   "t": 9.588625721278177,
+   "p": 1.4957381132698465e-21,
+   "diff": 0.2499803856223184,
+   "cohens_d": 0.2763273159520482
+  },
+  "logit": {
+   "late": {
+    "raw_or": 1.7588524276608226,
+    "raw_ci": [
+     1.555481001906005,
+     1.9888136586031466
+    ],
+    "adj_or": 1.5483383221040379,
+    "adj_ci": [
+     1.3561256487420956,
+     1.7677945711886387
+    ],
+    "adj_p": 1.0168942048556523e-10
+   },
+   "never": {
+    "raw_or": 3.039991850277969,
+    "raw_ci": [
+     2.438073809447473,
+     3.7905129918322
+    ],
+    "adj_or": 1.5351774022991485,
+    "adj_ci": [
+     1.2084934075275753,
+     1.9501717111983377
+    ],
+    "adj_p": 0.0004460844667641335
+   }
+  },
+  "ols": {
+   "late": {
+    "raw_coef": -0.2499803856223185,
+    "adj_coef": -0.16237412179518967,
+    "adj_ci": [
+     -0.20808063345120048,
+     -0.11666761013917887
+    ],
+    "adj_p": 3.687472211085377e-12
+   },
+   "never": {
+    "raw_coef": -0.6065048222120941,
+    "adj_coef": -0.2684097180282877,
+    "adj_ci": [
+     -0.3584460709147768,
+     -0.17837336514179863
+    ],
+    "adj_p": 5.3850713985076036e-09
+   },
+   "adj_r2": 0.22184574013183844
+  },
+  "strugglers_first_contact": {
+   "median_week": 6.0,
+   "share_by_week3": 0.2097560975609756,
+   "share_by_week6": 0.4457317073170732,
+   "share_after_week6": 0.4445121951219512,
+   "share_never": 0.10975609756097561
+  },
+  "call_timing": {
+   "by_block": [
     {
-      "feature": "GPA",
-      "importance": 0.05414561574318677
+     "block": "Morning 9-11",
+     "size": 3637,
+     "mean": 0.2838
     },
     {
-      "feature": "Unreachable last time",
-      "importance": 0.05115470275441455
+     "block": "Afternoon 12-16",
+     "size": 6184,
+     "mean": 0.3464
     },
     {
-      "feature": "Past comments",
-      "importance": 0.050630057333108804
-    },
-    {
-      "feature": "Past unreachable rate",
-      "importance": 0.011722467236425282
-    },
-    {
-      "feature": "Major",
-      "importance": 0.004949367338602573
-    },
-    {
-      "feature": "Past unreachable count",
-      "importance": 0.0002733034000991119
-    },
-    {
-      "feature": "Year in school",
-      "importance": 0.0
-    },
-    {
-      "feature": "Semesters on list",
-      "importance": 0.0
+     "block": "Evening 17-20",
+     "size": 4913,
+     "mean": 0.4494
     }
-  ],
-  "top_phrases": {
-    "unreachable": {
-      "asked check": 0.394,
-      "check later": 0.394,
-      "sounded uninterested": 0.324,
-      "student sounded": 0.324,
-      "student reluctant": 0.293,
-      "short student": 0.293
-    },
-    "reachable": {
-      "positive": -0.708,
-      "wants month": -0.369,
-      "asked questions": -0.295,
-      "student eager": -0.295,
-      "eager talk": -0.295,
-      "tutoring contact": -0.286
-    }
+   ],
+   "chi2": 263.8201198813629,
+   "p": 5.1545274911809304e-58,
+   "n_calls": 14734
   }
+ },
+ "model_selection": {
+  "validation": "Spring 2026",
+  "chosen": "Logistic C=0.1",
+  "train": "Winter 2026",
+  "test": "Fall 2026"
+ },
+ "weekly_accuracy": [
+  {
+   "week": 0,
+   "model_ap": 0.4991,
+   "model_auc": 0.6762,
+   "ap_lo": 0.4575,
+   "ap_hi": 0.5433,
+   "recall_top20": 0.3287,
+   "precision_top20": 0.5263,
+   "gpa_rule_ap": 0.4229,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 1,
+   "model_ap": 0.5401,
+   "model_auc": 0.7146,
+   "ap_lo": 0.499,
+   "ap_hi": 0.5837,
+   "recall_top20": 0.3581,
+   "precision_top20": 0.5734,
+   "gpa_rule_ap": 0.4229,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 2,
+   "model_ap": 0.5996,
+   "model_auc": 0.7458,
+   "ap_lo": 0.5618,
+   "ap_hi": 0.6414,
+   "recall_top20": 0.3962,
+   "precision_top20": 0.6343,
+   "gpa_rule_ap": 0.4887,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 3,
+   "model_ap": 0.6099,
+   "model_auc": 0.7744,
+   "ap_lo": 0.569,
+   "ap_hi": 0.6542,
+   "recall_top20": 0.3945,
+   "precision_top20": 0.6316,
+   "gpa_rule_ap": 0.5243,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 4,
+   "model_ap": 0.7044,
+   "model_auc": 0.8322,
+   "ap_lo": 0.6646,
+   "ap_hi": 0.7446,
+   "recall_top20": 0.455,
+   "precision_top20": 0.7285,
+   "gpa_rule_ap": 0.6457,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 5,
+   "model_ap": 0.7873,
+   "model_auc": 0.8756,
+   "ap_lo": 0.7534,
+   "ap_hi": 0.8177,
+   "recall_top20": 0.5121,
+   "precision_top20": 0.8199,
+   "gpa_rule_ap": 0.7586,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 6,
+   "model_ap": 0.8508,
+   "model_auc": 0.9115,
+   "ap_lo": 0.8261,
+   "ap_hi": 0.8764,
+   "recall_top20": 0.5536,
+   "precision_top20": 0.8864,
+   "gpa_rule_ap": 0.8326,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 7,
+   "model_ap": 0.8682,
+   "model_auc": 0.9271,
+   "ap_lo": 0.8468,
+   "ap_hi": 0.8903,
+   "recall_top20": 0.5588,
+   "precision_top20": 0.8947,
+   "gpa_rule_ap": 0.8484,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  },
+  {
+   "week": 8,
+   "model_ap": 0.9093,
+   "model_auc": 0.9525,
+   "ap_lo": 0.8917,
+   "ap_hi": 0.9256,
+   "recall_top20": 0.5744,
+   "precision_top20": 0.9197,
+   "gpa_rule_ap": 0.8954,
+   "tier_rule_ap": 0.3921,
+   "no_skill_ap": 0.32
+  }
+ ],
+ "queue": {
+  "capacity_per_week": 100,
+  "n_students": 1806,
+  "n_struggling": 578,
+  "model_coverage": [
+   0.1159,
+   0.2128,
+   0.3339,
+   0.4377,
+   0.5571,
+   0.6834,
+   0.7924,
+   0.8772
+  ],
+  "model_precision": [
+   0.67,
+   0.615,
+   0.6433,
+   0.6325,
+   0.644,
+   0.6583,
+   0.6543,
+   0.6338
+  ],
+  "queue_size": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800
+  ],
+  "gpa_rule_coverage": [
+   0.0969,
+   0.1678,
+   0.2612,
+   0.3616,
+   0.4931,
+   0.6263,
+   0.7509,
+   0.8529
+  ],
+  "tier_rule_coverage": [
+   0.0796,
+   0.1488,
+   0.2318,
+   0.308,
+   0.3651,
+   0.4135,
+   0.4637,
+   0.5017
+  ],
+  "random_coverage": [
+   0.0548,
+   0.1113,
+   0.1663,
+   0.2221,
+   0.2777,
+   0.3325,
+   0.3874,
+   0.4441
+  ],
+  "current_process_reached": [
+   0.0536,
+   0.109,
+   0.1661,
+   0.2422,
+   0.3391,
+   0.4014,
+   0.5052,
+   0.5917
+  ]
+ },
+ "thresholds_week3": [
+  {
+   "threshold": 0.3,
+   "flagged_share": 0.42081949058693247,
+   "precision": 0.5302631578947369,
+   "recall": 0.6972318339100346
+  },
+  {
+   "threshold": 0.4,
+   "flagged_share": 0.2967884828349945,
+   "precision": 0.5988805970149254,
+   "recall": 0.5553633217993079
+  },
+  {
+   "threshold": 0.5,
+   "flagged_share": 0.18383167220376523,
+   "precision": 0.6445783132530121,
+   "recall": 0.370242214532872
+  },
+  {
+   "threshold": 0.6,
+   "flagged_share": 0.10741971207087486,
+   "precision": 0.7216494845360825,
+   "recall": 0.2422145328719723
+  }
+ ],
+ "brier_week3": 0.17385294903391593,
+ "ablation_week3": [
+  {
+   "features": "Pre-semester only (history + tier)",
+   "ap": 0.4990509382488266
+  },
+  {
+   "features": "+ credits",
+   "ap": 0.5102512531531873
+  },
+  {
+   "features": "+ Canvas activity",
+   "ap": 0.5989569783734798
+  },
+  {
+   "features": "+ weekly GPA (all week-3 signals)",
+   "ap": 0.6098643641407582
+  },
+  {
+   "features": "LEAKY: uses week-13 GPA (not allowed)",
+   "ap": 0.976061321364658
+  }
+ ],
+ "importance_week3": [
+  {
+   "feature": "gpa_now",
+   "ap_drop": 0.1072,
+   "sd": 0.0117
+  },
+  {
+   "feature": "canvas_mean",
+   "ap_drop": 0.0778,
+   "sd": 0.0077
+  },
+  {
+   "feature": "canvas_last",
+   "ap_drop": 0.0107,
+   "sd": 0.0037
+  },
+  {
+   "feature": "credits_dropped",
+   "ap_drop": 0.0106,
+   "sd": 0.0031
+  },
+  {
+   "feature": "credits_start",
+   "ap_drop": 0.0062,
+   "sd": 0.003
+  },
+  {
+   "feature": "has_prior_gpa",
+   "ap_drop": 0.005,
+   "sd": 0.0022
+  },
+  {
+   "feature": "credits_now",
+   "ap_drop": 0.0042,
+   "sd": 0.0027
+  },
+  {
+   "feature": "prior_unreached_count",
+   "ap_drop": 0.0034,
+   "sd": 0.0013
+  }
+ ],
+ "fairness": [
+  {
+   "attribute": "first_gen_clean",
+   "group": "No",
+   "n": 1248,
+   "flagged_rate": 0.20673076923076922,
+   "recall": 0.4274611398963731,
+   "false_alarm_rate": 0.10788863109048724
+  },
+  {
+   "attribute": "first_gen_clean",
+   "group": "Unknown",
+   "n": 16,
+   "flagged_rate": 0.375,
+   "recall": 0.5714285714285714,
+   "false_alarm_rate": 0.2222222222222222
+  },
+  {
+   "attribute": "first_gen_clean",
+   "group": "Yes",
+   "n": 542,
+   "flagged_rate": 0.25092250922509224,
+   "recall": 0.4540540540540541,
+   "false_alarm_rate": 0.14565826330532214
+  },
+  {
+   "attribute": "demographic_group",
+   "group": "A",
+   "n": 972,
+   "flagged_rate": 0.22530864197530864,
+   "recall": 0.4401294498381877,
+   "false_alarm_rate": 0.12518853695324283
+  },
+  {
+   "attribute": "demographic_group",
+   "group": "B",
+   "n": 361,
+   "flagged_rate": 0.2077562326869806,
+   "recall": 0.4369747899159664,
+   "false_alarm_rate": 0.09504132231404959
+  },
+  {
+   "attribute": "demographic_group",
+   "group": "C",
+   "n": 279,
+   "flagged_rate": 0.23297491039426524,
+   "recall": 0.5066666666666667,
+   "false_alarm_rate": 0.1323529411764706
+  },
+  {
+   "attribute": "demographic_group",
+   "group": "D",
+   "n": 194,
+   "flagged_rate": 0.211340206185567,
+   "recall": 0.36,
+   "false_alarm_rate": 0.11764705882352941
+  }
+ ],
+ "fairness_gap_first_gen": {
+  "gap": 0.026592914157681002,
+  "ci": [
+   -0.0635122825224521,
+   0.11442427053089549
+  ]
+ },
+ "fairness_max_false_alarm_gap": 0.037311618862421,
+ "cold_start_week3": {
+  "new_students_ap": 0.654247452331767,
+  "n_new": 440,
+  "with_history_ap": 0.6031296843325599,
+  "n_hist": 1366
+ },
+ "model_features_week3": [
+  "prior_gpa",
+  "has_prior_gpa",
+  "credits_start",
+  "year_num",
+  "tier_num",
+  "prior_unreached_count",
+  "prior_referrals",
+  "prior_attempts_avg",
+  "canvas_mean",
+  "canvas_last",
+  "canvas_trend",
+  "credits_now",
+  "credits_dropped",
+  "gpa_now",
+  "gpa_change",
+  "major_clean"
+ ]
 }

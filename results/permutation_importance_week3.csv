@@ -1,0 +1,17 @@
+feature,ap_drop,sd
+gpa_now,0.1072,0.0117
+canvas_mean,0.0778,0.0077
+canvas_last,0.0107,0.0037
+credits_dropped,0.0106,0.0031
+credits_start,0.0062,0.003
+has_prior_gpa,0.005,0.0022
+credits_now,0.0042,0.0027
+prior_unreached_count,0.0034,0.0013
+major_clean,0.0026,0.0025
+prior_referrals,0.0013,0.0006
+prior_attempts_avg,0.0,0.0005
+prior_gpa,-0.0002,0.0002
+canvas_trend,-0.0003,0.0003
+tier_num,-0.0031,0.0037
+year_num,-0.0035,0.0011
+gpa_change,-0.0081,0.003

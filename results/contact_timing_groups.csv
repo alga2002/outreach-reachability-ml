@@ -1,0 +1,4 @@
+contact_group,n,fail_rate,mean_gpa,sd_gpa
+early,3052,0.2395,2.5981,0.865
+late,2045,0.3565,2.3481,0.9427
+never,368,0.4891,1.9915,0.9541

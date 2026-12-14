@@ -1,21 +1,17 @@
-# Model Card: Outreach Reachability Score (synthetic-data demo)
+# Model card: weekly student risk score
 
-**Task.** Binary classification: will a listed student be flagged refused or unreached this semester?
-**Model.** Gradient boosting + past comments (parameters {'depth': 3, 'lr': 0.1}), trained on semesters 1 to 6, tuned on semester 7, tested on semesters 8 to 9.
-**Inputs.** GPA, major, year in school, history from earlier semesters (counts, last outcome, call attempts) and the last three earlier comments. No names, contact details or demographics.
-**Output.** A probability between 0 and 1, used to rank students for planning.
+**Purpose.** Rank students on an outreach list by the chance that they finish the semester below a 2.0 GPA, so staff can decide who gets an earlier call. It is a planning aid, not a decision about a student.
 
-## Performance (test semesters, synthetic data)
-Average precision 0.373 (95% interval 0.337 to 0.409); ROC-AUC 0.699; at threshold 0.20: precision 0.32, recall 0.59.
+**Data.** 100% synthetic (see `src/generate_synthetic_data.py`). 5,465 enrolled student-semesters across Winter, Spring and Fall 2026.
 
-## Intended use
-Prioritizing and planning outreach. Not for deciding who receives services, and not for individual judgments.
+**Model.** Logistic C=0.1, one model per week (0 to 8 weeks of data). Inputs: prior GPA, credits, year, major, outreach tier and history, and from week 1 Canvas activity, credits dropped and, from week 2, GPA to date. No demographic fields.
 
-## Out of scope
-Any decision that reduces help for a student; use outside the team that owns the data; use on a different population without re-validation.
+**Evaluation.** Train Winter, choose on Spring, test once on Fall. Average precision after week 0 / 3 / 6: 0.50 / 0.61 / 0.85 (random order 0.32). Calibration at week 3: Brier 0.174.
 
-## Fairness
-First-generation status and demographic group are excluded from the model and used only in an audit. Recall gap (first-gen vs not): 6.5 points (95% interval -0.9 to 13.6). Largest false-alarm gap across anonymized groups: 6.9 points.
+**Intended use.** Order calls and schedule second attempts. Not for denying services, discipline, or labeling students.
 
-## Caveats
-All results come from synthetic data with planted effects. New students without history are predicted less reliably. Re-validate every semester and watch for feedback loops.
+**Known limits.** Synthetic data, three semesters, week-13 GPA as a stand-in for final GPA, weaker for new students, no causal claim about outreach.
+
+**Fairness.** Group fields excluded from the model and audited each semester. Queue catch-rate gap for first-generation students: 2.7 points (95% interval -6.4 to 11.4).
+
+**Monitoring.** Each semester: calibration, group gaps, share of the queue reached within a week, and the outcome of students not in the queue. Keep a random sample of calls independent of the score.
